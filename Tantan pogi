@@ -1,0 +1,66 @@
+-- Smooth Aimbot + Adjustable Smoothness + FOV Circle
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+
+local LocalPlayer = Players.LocalPlayer
+
+-- SETTINGS
+local AimbotEnabled = true
+local ShowFOV = true
+local FOV = 150
+local Smoothness = 0.15
+
+-- FOV Circle
+local FOVCircle = Drawing.new("Circle")
+FOVCircle.Visible = ShowFOV
+FOVCircle.Color = Color3.fromRGB(255,0,0)
+FOVCircle.Thickness = 2
+FOVCircle.NumSides = 100
+FOVCircle.Radius = FOV
+FOVCircle.Filled = false
+
+RunService.RenderStepped:Connect(function()
+    FOVCircle.Visible = ShowFOV
+    FOVCircle.Radius = FOV
+    FOVCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+end)
+
+-- Find closest player
+local function GetClosestPlayer()
+    local Closest
+    local ShortestDistance = FOV
+
+    for _,player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+
+            local pos, onScreen = Camera:WorldToViewportPoint(player.Character.HumanoidRootPart.Position)
+
+            if onScreen then
+                local dist = (Vector2.new(pos.X,pos.Y) - Vector2.new(Camera.ViewportSize.X/2,Camera.ViewportSize.Y/2)).Magnitude
+
+                if dist < ShortestDistance then
+                    ShortestDistance = dist
+                    Closest = player
+                end
+            end
+        end
+    end
+
+    return Closest
+end
+
+-- Aimbot
+RunService.RenderStepped:Connect(function()
+    if not AimbotEnabled then return end
+
+    local Target = GetClosestPlayer()
+
+    if Target and Target.Character and Target.Character:FindFirstChild("HumanoidRootPart") then
+        local TargetPos = Target.Character.HumanoidRootPart.Position
+        local Direction = (TargetPos - Camera.CFrame.Position).Unit
+        local NewCFrame = CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + Direction)
+
+        Camera.CFrame =
